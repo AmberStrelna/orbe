@@ -423,6 +423,25 @@ body.play #app,body.intro-on #app{visibility:hidden}
 .cnav h2{font-size:22px}
 .dcard .hav .chimg{max-height:36vh}
 .fb .fbt b.cmp{font-size:15px;line-height:1.3;color:var(--ink);font-weight:500}
+
+/* ===== вызов друга ===== */
+.duelb{min-height:48px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:24px}
+.duelb i{font-style:normal;font-size:18px;opacity:.9}
+@media (max-height:700px){.duelb{min-height:42px;font-size:15px}}
+.duelin .dav{width:auto!important;height:min(30vh,240px);display:flex;justify-content:center}
+.duelin .dav .chimg{height:100%;width:auto;max-height:none}
+.dsc{font-size:30px;font-weight:300;color:#fff;letter-spacing:.02em}.dsc.big{font-size:44px}
+.dvs{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:6px 0 4px}
+.dside{display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.75}
+.dside.best{opacity:1}
+.dside .dhav{height:min(22vh,170px);display:flex;align-items:flex-end}
+.dside .dhav .chimg{height:100%;width:auto;max-height:none}
+.dside b{font-size:38px;font-weight:300;color:#fff;line-height:1}
+.dside.best b{color:var(--hi);text-shadow:0 0 14px rgba(var(--acc),.6)}
+.dside small{color:var(--mut);font-size:13px}
+.dx{font-size:26px;color:var(--mut);padding-bottom:42px}
+.dlink{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.35);color:var(--ink);font-size:13px}
+#modal a.btn{text-decoration:none;text-align:center}
 </style>
 </head>
 <body>
@@ -451,6 +470,7 @@ body.play #app,body.intro-on #app{visibility:hidden}
   <div class="acts">
    <button class="btn act" id="bCar"><span data-i18n="btn_car"></span><small id="carSub"></small></button>
    <button class="btn alt act" id="bDay"><span data-i18n="btn_day"></span><small id="daySub"></small></button>
+   <button class="btn alt duelb" id="bDuel"><i aria-hidden="true">⚔</i><span data-i18n="duel_btn"></span></button>
   </div>
  </section>
 
@@ -652,6 +672,23 @@ a_snd:{pt:'Som',en:'Sound',es:'Sonido',ru:'Звук',zh:'声音',ja:'サウン�
 hero_names:{pt:['Mercúrio','Vénus','Terra','Marte','Júpiter','Saturno','Úrano','Neptuno'],en:['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'],es:['Mercurio','Venus','Tierra','Marte','Júpiter','Saturno','Urano','Neptuno'],ru:['Меркурий','Венера','Земля','Марс','Юпитер','Сатурн','Уран','Нептун'],zh:['水星','金星','地球','火星','木星','土星','天王星','海王星'],ja:['水星','金星','地球','火星','木星','土星','天王星','海王星']},
 cmp_area:{pt:'{a}: {x}. É maior do que {b}: {y}.',en:'{a}: {x}. That’s bigger than {b}: {y}.',es:'{a}: {x}. Es más grande que {b}: {y}.',ru:'{a} — {x}. Это больше, чем {b} — {y}.',zh:'{a}：{x}，比{b}（{y}）更大。',ja:'{a}は{x}。{b}（{y}）より大きいよ。'},
 cmp_pop:{pt:'População de {a}: {x}. É maior do que a de {b}: {y}.',en:'{a}: {x} people. That’s more than {b}: {y}.',es:'Población de {a}: {x}. Es mayor que la de {b}: {y}.',ru:'{a} — {x} жителей. Это больше, чем {b} — {y}.',zh:'{a}：{x}人，比{b}（{y}）更多。',ja:'{a}は{x}人。{b}（{y}）より多いよ。'},
+duel_btn:{pt:'Desafiar um amigo',en:'Challenge a friend',es:'Desafiar a un amigo',ru:'Вызвать друга',zh:'挑战朋友',ja:'ともだちに ちょうせん'},
+duel_invite_t:{pt:'{h} desafia-te!',en:'{h} challenges you!',es:'¡{h} te desafía!',ru:'{h} вызывает тебя!',zh:'{h}向你发起挑战！',ja:'{h}から ちょうせんじょう！'},
+duel_invite_p:{pt:'As mesmas 10 perguntas. Consegues fazer melhor?',en:'Same 10 questions. Can you beat it?',es:'Las mismas 10 preguntas. ¿Puedes superarlo?',ru:'Те же 10 вопросов. Сможешь лучше?',zh:'同样的10道题，你能超过吗？',ja:'おなじ 10もん。こえられるかな？'},
+duel_accept:{pt:'Aceitar desafio',en:'Accept challenge',es:'Aceptar desafío',ru:'Принять вызов',zh:'接受挑战',ja:'ちょうせんを うける'},
+duel_later:{pt:'Mais tarde',en:'Later',es:'Después',ru:'Позже',zh:'稍后',ja:'あとで'},
+duel_you:{pt:'Tu',en:'You',es:'Tú',ru:'Ты',zh:'你',ja:'きみ'},
+duel_win:{pt:'Vitória!',en:'Victory!',es:'¡Victoria!',ru:'Победа!',zh:'胜利！',ja:'かち！'},
+duel_lose:{pt:'Desta vez o adversário ganhou',en:'Your rival won this time',es:'Esta vez ganó tu rival',ru:'В этот раз соперник сильнее',zh:'这次对手赢了',ja:'こんかいは あいての かち'},
+duel_draw:{pt:'Empate!',en:'It\'s a draw!',es:'¡Empate!',ru:'Ничья!',zh:'平局！',ja:'ひきわけ！'},
+duel_score:{pt:'{n} de 10',en:'{n} of 10',es:'{n} de 10',ru:'{n} из 10',zh:'{n}/10',ja:'{n}/10'},
+duel_back:{pt:'Devolver o desafio',en:'Challenge back',es:'Devolver el desafío',ru:'Ответный вызов',zh:'反击挑战',ja:'ちょうせんを かえす'},
+duel_text:{pt:'Acertei {n} de 10 no Orbe 🌍 Consegues fazer melhor?',en:'I got {n} of 10 in Orbe 🌍 Can you beat me?',es:'Acerté {n} de 10 en Orbe 🌍 ¿Puedes superarme?',ru:'Я ответил на {n} из 10 в Orbe 🌍 Сможешь лучше?',zh:'我在 Orbe 答对了 {n}/10 🌍 你能超过我吗？',ja:'Orbeで {n}/10 せいかい 🌍 きみは こえられる？'},
+duel_copied:{pt:'Link copiado',en:'Link copied',es:'Enlace copiado',ru:'Ссылка скопирована',zh:'链接已复制',ja:'リンクを コピーしました'},
+duel_copy:{pt:'Copiar link',en:'Copy link',es:'Copiar enlace',ru:'Скопировать ссылку',zh:'复制链接',ja:'リンクを コピー'},
+duel_solo_t:{pt:'O teu resultado',en:'Your result',es:'Tu resultado',ru:'Твой результат',zh:'你的成绩',ja:'きみの けっか'},
+duel_share_p:{pt:'Envia o link: o teu amigo recebe as mesmas 10 perguntas',en:'Send the link: your friend gets the same 10 questions',es:'Envía el enlace: tu amigo tendrá las mismas 10 preguntas',ru:'Отправь ссылку — друг получит те же 10 вопросов',zh:'发送链接，朋友会收到同样的10道题',ja:'リンクを おくると、ともだちも おなじ 10もん'},
+duel_new:{pt:'Novo desafio',en:'New challenge',es:'Nuevo desafío',ru:'Новый вызов',zh:'新挑战',ja:'あたらしい ちょうせん'},
 praise:{pt:['Brutal!','Perfeito!','Fantástico!','Isso!','Uau!'],en:['Awesome!','Perfect!','Amazing!','Yes!','Wow!'],es:['¡Genial!','¡Perfecto!','¡Increíble!','¡Eso!','¡Guau!'],ru:['Круто!','Идеально!','Супер!','Да!','Вау!'],zh:['太棒了！','完美！','厉害！','对！','哇！'],ja:['すごい！','パーフェクト！','やった！','そのとおり！','わあ！']}
 };
 
@@ -966,8 +1003,9 @@ function checkNewHeroes(){checkStamps();return;const got=[];HEROES.forEach(h=>{i
 /* ---------- мелочи интерфейса ---------- */
 function toast(msg){const d=document.createElement('div');d.className='toast';d.innerHTML=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function sparks(el){if(RM||!el)return;const r=el.getBoundingClientRect(),sp=th().sp||['✦','♡'];for(let i=0;i<8;i++){const s=document.createElement('i');s.className='spark';s.textContent=sp[i%sp.length];s.style.left=(r.left+r.width/2)+'px';s.style.top=(r.top+r.height/2)+'px';const a=Math.random()*6.28,dd=50+Math.random()*50;s.style.setProperty('--dx',Math.cos(a)*dd+'px');s.style.setProperty('--dy',Math.sin(a)*dd+'px');document.body.appendChild(s);setTimeout(()=>s.remove(),950)}}
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const pick=a=>a[Math.floor(Math.random()*a.length)];
+let RNG=Math.random;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(RNG()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(RNG()*a.length)];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dayNum=s=>Math.round(new Date(s+'T12:00:00').getTime()/864e5);
 function starStr(n){return '★'.repeat(n)+'<s>'+'★'.repeat(3-n)+'</s>'}
@@ -1033,7 +1071,7 @@ function drawIntro(){const L=introList(),h=L[introIdx];$('iav').innerHTML=charSV
 $('iprev').onclick=()=>{const L=introList();introIdx=(introIdx+L.length-1)%L.length;S.char=L[introIdx].id;drawIntro();sfx('tap')};
 $('inext').onclick=()=>{const L=introList();introIdx=(introIdx+1)%L.length;S.char=L[introIdx].id;drawIntro();sfx('tap')};
 {let sx=null,sy=0;const st=document.querySelector('.istage');st.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY});st.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))(dx<0?$('inext'):$('iprev')).onclick()});st.addEventListener('pointercancel',()=>sx=null)}
-$('ienter').onclick=()=>{ac();save();$('intro').hidden=true;document.body.classList.remove('intro-on');sfx('soft');go('home')};
+$('ienter').onclick=()=>{ac();save();$('intro').hidden=true;document.body.classList.remove('intro-on');sfx('soft');go('home');if(DUEL_IN)setTimeout(showInvite,350)};
 
 /* ---------- вкладки ---------- */
 let CUR='home';
@@ -1055,6 +1093,7 @@ function rHome(){
 }
 $('bCar').onclick=()=>{sfx('tap');go('car')};$('bDay').onclick=()=>{sfx('tap');go('day')};
 $('hav').onclick=()=>{sfx('tap');go('hero')};
+$('bDuel').onclick=()=>{sfx('tap');startDuel(newSeed(),null)};
 
 /* ---------- открытие континентов ---------- */
 const bossesDone=()=>Object.values(S.st).filter(x=>x&&x.b).length;
@@ -1142,7 +1181,7 @@ function mkQ(code,kind,pool){const c=BY[code];
  if(kind==='popn'){const picked=[code];const cand=shuffle(GEO.filter(x=>x.i!==code).map(x=>x.i));
   for(const x of cand){if(picked.length>=4)break;if(picked.every(y=>Math.max(BY[x].p,BY[y].p)/Math.min(BY[x].p,BY[y].p)>1.7))picked.push(x)}
   return{kind,a:code,opts:shuffle(picked),focus:code}}
- if(kind==='yn'){const yes=Math.random()<.5;const shown=yes?code:distract(code,pool,1)[0];return{kind,a:yes?'Y':'N',shown,opts:['Y','N'],focus:code}}
+ if(kind==='yn'){const yes=RNG()<.5;const shown=yes?code:distract(code,pool,1)[0];return{kind,a:yes?'Y':'N',shown,opts:['Y','N'],focus:code}}
  const filt=(kind==='nshape'||kind==='f2s')?hasShape:null;
  const opts=shuffle([code].concat(distract(code,pool,3,filt)));return{kind,a:code,opts,focus:code}}
 const CROWD='<svg class="crowd" viewBox="0 0 200 120" aria-hidden="true">'+[[30,70,.8],[62,62,.9],[100,56,1],[138,62,.9],[170,70,.8],[46,88,.95],[84,84,1.05],[118,84,1.05],[154,88,.95]].map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})" fill="var(--hi)" opacity="${(.55+k*.35).toFixed(2)}"><circle cy="-16" r="9"/><path d="M-15 20q0-22 15-22t15 22z"/></g>`).join('')+'</svg>';
@@ -1239,7 +1278,7 @@ function answer(b){const q=G.q,ok=b.dataset.c===q.a;const btns=[...document.quer
   /* «Дальше» — в нижней панели поверх ответов: видна на любом экране, даже очень низком */
   showFbar(fb.innerHTML);fb.innerHTML=''}
  save()}
-function finishQuiz(lost){const m=G.mode;const rev=[...G.miss];
+function finishQuiz(lost){if(G.mode==='duel')return finishDuel();const m=G.mode;const rev=[...G.miss];
  const revHTML=rev.length?`<p>${tr('r_review')}</p><div class="revl">${rev.map(c=>`<span><img src="${BY[c].src}" alt="">${cname(c)}</span>`).join('')}</div>`:'';
  if(m==='boss'&&lost){sfx('no');return result({title:tr('r_lose'),mood:'sad',body:`<p>${tr('lives_left',{n:0})}</p>`+revHTML,retry:()=>startStep(G.ch,G.i,2),boss:true})}
  sfx('win');
@@ -1262,6 +1301,45 @@ function result(o){clearFbar();hud();$('pbar').style.width='100%';
  $('stage').innerHTML=`<div class="res">${who}<h2>${o.title}</h2>${o.body}</div><div class="rbtns">${btns}</div>`;
  const g=G;if($('rmain'))$('rmain').onclick=()=>{sfx('soft');G=g;(o.retry||o.next)()};
  if($('ragain'))$('ragain').onclick=()=>{sfx('soft');G=g;o.again()};
+ $('rmenu').onclick=()=>{sfx('tap');closeOv();go('home')}}
+
+
+/* ---------- вызов друга: те же 10 вопросов по ссылке ---------- */
+const DUEL_URL='https://amberstrelna.github.io/orbe/';
+const DUEL_K=['flag','map','nflag','nmap','shape','m2f','yn','pop','area'];
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function newSeed(){return Math.floor(Math.random()*2176782335)+1}
+function duelQs(seed){const R=RNG;RNG=mulberry(seed);let qs;
+ try{const big=GEO.filter(c=>c.p>=1).map(c=>c.i);const codes=shuffle(big).slice(0,10);let prev=null;
+  qs=codes.map(code=>{const c=BY[code];const ks=DUEL_K.filter(k=>k!==prev&&okKind(c,k));const k=pick(ks);prev=k;return mkQ(code,k,GEO.filter(x=>x.g===c.g).map(x=>x.i))})}
+ finally{RNG=R}return qs}
+function parseDuel(){const m=/[#&?]d=([0-9a-z]+)-(\d+)-([a-z]{2}_[mf])/.exec(location.hash||'');if(!m)return null;
+ const seed=parseInt(m[1],36),score=Math.min(10,parseInt(m[2],10)),ch=CHARS.some(c=>c.id===m[3])?m[3]:CHARS[0].id;
+ if(!seed)return null;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}return{seed,score,ch}}
+let DUEL_IN=parseDuel();
+function showInvite(){const d=DUEL_IN;if(!d)return;DUEL_IN=null;const m=$('modal');
+ m.innerHTML=`<div class="newc pnl duelin"><div class="hav float dav">${charSVG(d.ch,'happy')}</div><h2>${tr('duel_invite_t',{h:charName(d.ch)})}</h2><div class="dsc">${tr('duel_score',{n:d.score})}</div><p>${tr('duel_invite_p',{n:d.score})}</p></div><button class="btn pulse" id="dgo">${tr('duel_accept')}</button><button class="btn alt sm" id="dlater">${tr('duel_later')}</button>`;
+ m.hidden=false;sfx('win');
+ $('dgo').onclick=()=>{m.hidden=true;sfx('soft');startDuel(d.seed,d)};$('dlater').onclick=()=>{m.hidden=true;sfx('tap')}}
+function startDuel(seed,opp){const qs=duelQs(seed);G={mode:'duel',seed,opp,qs,done:0,errs:0,miss:new Set(),total:qs.length};openOv();nextQ()}
+function duelLink(seed,score){return DUEL_URL+'#d='+seed.toString(36)+'-'+score+'-'+S.char}
+async function shareDuel(seed,score){const url=duelLink(seed,score),text=tr('duel_text',{n:score});
+ if(navigator.share){try{await navigator.share({title:'Orbe',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+ const m=$('modal'),enc=encodeURIComponent;
+ m.innerHTML=`<div class="newc pnl"><h2>${tr('duel_btn')}</h2><p>${tr('duel_share_p')}</p><input class="dlink" readonly value="${url}"></div><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${enc(text+' '+url)}">WhatsApp</a><a class="btn alt" target="_blank" rel="noopener" href="https://t.me/share/url?url=${enc(url)}&text=${enc(text)}">Telegram</a><button class="btn alt sm" id="dcopy">${tr('duel_copy')}</button><button class="btn alt sm" id="dclose">${tr('close')}</button>`;
+ m.hidden=false;
+ $('dcopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(text+' '+url);ok=true}catch(e){const i=m.querySelector('.dlink');i.select();try{ok=document.execCommand('copy')}catch(_){}}if(ok)toast(tr('duel_copied'))};
+ $('dclose').onclick=()=>{m.hidden=true;sfx('tap')}}
+function finishDuel(){const my=G.total-G.errs,o=G.opp,seed=G.seed;let title,mood='happy',body;
+ const rev=[...G.miss];const revHTML=rev.length?`<p>${tr('r_review')}</p><div class="revl">${rev.map(c=>`<span><img src="${BY[c].src}" alt="">${cname(c)}</span>`).join('')}</div>`:'';
+ if(o){title=my>o.score?tr('duel_win'):my<o.score?tr('duel_lose'):tr('duel_draw');if(my<o.score)mood='sad';
+  body=`<div class="dvs"><div class="dside${my>=o.score?' best':''}"><div class="dhav">${charSVG(S.char,my>=o.score?'happy':'sad')}</div><b>${my}</b><small>${tr('duel_you')}</small></div><span class="dx">⚔</span><div class="dside${o.score>=my?' best':''}"><div class="dhav">${charSVG(o.ch,'happy')}</div><b>${o.score}</b><small>${esc(charName(o.ch))}</small></div></div>`}
+ else{title=tr('duel_solo_t');body=`<div class="dsc big">${tr('duel_score',{n:my})}</div><p>${tr('duel_share_p')}</p>`}
+ my>=(o?o.score:0)?sfx('win'):sfx('no');
+ clearFbar();hud();$('pbar').style.width='100%';
+ $('stage').innerHTML=`<div class="res">${o?'':`<div class="hav float">${heroSVG(S.hero,mood)}</div>`}<h2>${title}</h2>${body}${revHTML}</div><div class="rbtns"><button class="btn pulse" id="dshare">${o?tr('duel_back'):tr('duel_btn')}</button><div class="row"><button class="btn alt sm" id="dnew">${tr('duel_new')}</button><button class="btn alt sm" id="rmenu">${tr('btn_menu')}</button></div></div>`;
+ $('dshare').onclick=()=>{sfx('soft');shareDuel(seed,my)};
+ $('dnew').onclick=()=>{sfx('soft');startDuel(newSeed(),null)};
  $('rmenu').onclick=()=>{sfx('tap');closeOv();go('home')}}
 
 /* ---------- настройки ---------- */
