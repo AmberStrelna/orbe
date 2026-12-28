@@ -449,7 +449,9 @@ body.play #app,body.intro-on #app{visibility:hidden}
 .chimg.happy{animation:hop .62s cubic-bezier(.3,.7,.4,1) 2,breath 3.6s 1.3s ease-in-out infinite}
 @keyframes hop{0%,100%{transform:none}14%{transform:scale3d(1.07,.9,1)}48%{transform:translate3d(0,-13%,0) scale3d(.97,1.04,1) rotate(-3deg)}82%{transform:scale3d(1.05,.94,1)}}
 .chimg.sad{animation:droop .7s ease-out forwards}
-canvas.chimg,canvas.chimg.sad{animation:none}canvas.chimg.happy{animation:lhop .6s cubic-bezier(.3,.7,.4,1) 2}
+canvas.chimg,canvas.chimg.sad{animation:none}
+.spin3d{display:block;max-height:min(60vh,600px);max-width:100%;touch-action:none;cursor:grab;animation:spin3 .35s ease-out}.spin3d:active{cursor:grabbing}@supports selector(:has(a)){.iav:has(.spin3d){animation:none}}@keyframes spin3{0%{opacity:0}}
+@media(max-height:700px){.spin3d{max-height:48vh}}canvas.chimg.happy{animation:lhop .6s cubic-bezier(.3,.7,.4,1) 2}
 @keyframes lhop{0%,100%{transform:none}14%{transform:scale3d(1.03,.96,1)}48%{transform:translate3d(0,-7%,0) scale3d(.985,1.02,1)}82%{transform:scale3d(1.025,.97,1)}}
 @keyframes droop{25%{transform:rotate(3deg)}50%{transform:rotate(-3deg)}100%{transform:translate3d(0,2%,0) scale3d(1.02,.94,1) rotate(-4deg)}}
 .qrow{flex:none;display:flex;align-items:flex-end;gap:10px;height:clamp(54px,14.5vh,124px);margin-bottom:-6px;pointer-events:none}
@@ -1045,6 +1047,30 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 return{has:id=>!!RIG[id]&&!calm.matches&&init(),html:(id,mood)=>{const r=RIG[id];return `<canvas class="chimg${mood&&mood!=='hello'?' '+mood:''}" width="${r.w}" height="${r.h}" data-h="${id}" data-m="${mood||''}"></canvas>`},
  test(id,mood,sec,c,o){const s=c._s||(c._s=sim(id,mood));s.mood=mood;for(let i=0;i<sec*60;i++)one(s,1/60,null,0);Object.assign(s.o,o||{});draw(s,load(id),c)},ready:id=>load(id).ready}
 })();
+/* 3D-герои на первом экране: круг из снимков модели, крутится сам и под пальцем. Модель: Meshy, CC BY 4.0 */
+const SPIN=(()=>{const W=294,H=720,SET={ru_m:{front:56}},C={};
+const im=n=>C[n]||(C[n]=(async()=>{const s='photos/spin_'+n+'.webp';let u=s;if(location.protocol!=='file:'){const r=await fetch(s);if(!r.ok)throw 0;u=URL.createObjectURL(await r.blob())}const i=new Image();i.src=u;await i.decode();return i})().catch(e=>{delete C[n];throw e}));
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+function start(box,id){const c=document.createElement('canvas');c.className='spin3d';c.width=W*1.36|0;c.height=H*1.06|0;c.setAttribute('role','img');const x=c.getContext('2d'),X=(c.width-W)/2,F=SET[id].front;
+ const S={};let a=F,v=0,tilt=0,ty=0,drag=null,idle=9,t0=0,p=0,on=false,intro=0;
+ Promise.all([im(id+'_a'),im(id+'_b')]).then(([A,B])=>{if(!box.isConnected||box.dataset.h!==id)return;S.a=A;S.b=B;box.innerHTML='';box.append(c);on=true;requestAnimationFrame(f);for(const k of['l','h'])im(id+'_'+k).then(i=>S[k]=i).catch(()=>{})}).catch(()=>{});
+ const put=(img,k,al)=>{x.globalAlpha=al;x.drawImage(img,(k%9)*W,(k/9|0)*H,W,H,X,8,W,H)};
+ const mid=(q,al)=>{const k=((Math.round(q)%72)+72)%72;put(k<36?S.a:S.b,k%36,al)},side=(s,q,al)=>put(s,((Math.round(q/2)%36)+36)%36,al);
+ function f(n){if(!c.isConnected){on=false;return}requestAnimationFrame(f);if(!c.offsetParent||document.hidden){p=n;return}const dt=Math.min(.05,(n-(p||n))/1000);p=n;t0+=dt;
+  if(!drag){idle+=dt;if(intro<1){intro=Math.min(1,intro+dt/1.5);a=F-72*Math.pow(1-intro,3)}else{const auto=calm.matches?0:idle>1.6?7.5:0;v+=(auto-v)*Math.min(1,dt*(idle>1.6?1.6:2.4));a+=v*dt}if(idle>2.4)ty=0}
+  tilt+=(ty-tilt)*Math.min(1,dt*9);const s=tilt>0?S.h:S.l,m=s?Math.min(1,Math.max(0,(Math.abs(tilt)-.32)/.2)):0;
+  x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,c.width,c.height);
+  if(m<1)mid(a,1);if(m>0){if(m<1){side(s,a,m)}else side(s,a,1)}
+  /* блик: полоса света скользит по герою при повороте */
+  const g=((a*5-F*5)%360+360)%360/360,gx=X-W*.6+W*2.2*g,L=x.createLinearGradient(gx-70,0,gx+70,60);L.addColorStop(0,'rgba(255,240,215,0)');L.addColorStop(.5,'rgba(255,240,215,.20)');L.addColorStop(1,'rgba(255,240,215,0)');x.globalAlpha=1;x.globalCompositeOperation='source-atop';x.fillStyle=L;x.fillRect(0,0,c.width,c.height);
+  /* мягкий контровой свет сверху */
+  const R=x.createRadialGradient(c.width/2,H*.42,H*.2,c.width/2,H*.42,H*.62);R.addColorStop(0,'rgba(150,190,255,0)');R.addColorStop(1,'rgba(150,190,255,.20)');x.fillStyle=R;x.fillRect(0,0,c.width,c.height);
+  /* подставка */
+  x.globalCompositeOperation='destination-over';const py=H*.955;x.save();x.translate(c.width/2,py);x.scale(1,.2);const P=x.createRadialGradient(0,0,10,0,0,c.width*.49);P.addColorStop(0,'rgba(4,8,24,.75)');P.addColorStop(.42,'rgba(30,50,105,.62)');P.addColorStop(.9,'rgba(120,165,255,.34)');P.addColorStop(.95,'rgba(190,215,255,.75)');P.addColorStop(1,'rgba(190,215,255,0)');x.fillStyle=P;x.beginPath();x.arc(0,0,c.width*.49,0,7);x.fill();x.restore();x.globalCompositeOperation='source-over'}
+ c.addEventListener('pointerdown',e=>{e.stopPropagation();intro=1;drag={x:e.clientX,y:e.clientY,a,ty,t:e.timeStamp};v=0;try{c.setPointerCapture(e.pointerId)}catch(_){}});
+ c.addEventListener('pointermove',e=>{if(!drag)return;const k=72/(c.clientWidth*1.5),na=drag.a+(e.clientX-drag.x)*k,d=Math.max(1,e.timeStamp-drag.t);v=v*.6+(na-a)/d*1000*.4;drag.t=e.timeStamp;a=na;ty=Math.max(-1,Math.min(1,drag.ty+(e.clientY-drag.y)/(c.clientHeight*.28)))});
+ const up=()=>{if(drag){drag=null;idle=0;v=Math.max(-90,Math.min(90,v))}};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)}
+return{has:id=>!!SET[id],show(box,id){box.dataset.h=id;if(SET[id])start(box,id)}}})();
 // Герои-путешественники: мальчик и девочка для каждой страны (картинки Дмитрия из Nano Banana)
 const CHARS=[{"id": "ru_m", "cc": "RU", "img": LIVEIMG["ru_m"]}, {"id": "ru_f", "cc": "RU", "img": LIVEIMG["ru_f"]}, {"id": "zh_m", "cc": "CN", "img": LIVEIMG["zh_m"]}, {"id": "zh_f", "cc": "CN", "img": LIVEIMG["zh_f"]}, {"id": "es_m", "cc": "ES", "img": LIVEIMG["es_m"]}, {"id": "es_f", "cc": "ES", "img": LIVEIMG["es_f"]}, {"id": "en_m", "cc": "GB", "img": LIVEIMG["en_m"]}, {"id": "en_f", "cc": "GB", "img": LIVEIMG["en_f"]}, {"id": "pt_m", "cc": "PT", "img": LIVEIMG["pt_m"]}, {"id": "pt_f", "cc": "PT", "img": LIVEIMG["pt_f"]}, {"id": "ja_m", "cc": "JP", "img": LIVEIMG["ja_m"]}, {"id": "ja_f", "cc": "JP", "img": LIVEIMG["ja_f"]}, {"id": "de_m", "cc": "DE", "img": LIVEIMG["de_m"]}, {"id": "de_f", "cc": "DE", "img": LIVEIMG["de_f"]}, {"id": "fr_m", "cc": "FR", "img": LIVEIMG["fr_m"]}, {"id": "fr_f", "cc": "FR", "img": LIVEIMG["fr_f"]}];
 const CHAR_NAMES={"ru": ["Дима", "Вера", "Хуэй", "Лань", "Педро", "Люсия", "Оливер", "Сьюзи", "Родриго", "Сандра", "Хо", "Юки", "Макс", "Эмма", "Луи", "Амели"], "en": ["Dima", "Vera", "Hui", "Lan", "Pedro", "Lucía", "Oliver", "Susie", "Rodrigo", "Sandra", "Ho", "Yuki", "Max", "Emma", "Louis", "Amélie"], "pt": ["Dima", "Vera", "Hui", "Lan", "Pedro", "Lucía", "Oliver", "Susie", "Rodrigo", "Sandra", "Ho", "Yuki", "Max", "Emma", "Louis", "Amélie"], "es": ["Dima", "Vera", "Hui", "Lan", "Pedro", "Lucía", "Oliver", "Susie", "Rodrigo", "Sandra", "Ho", "Yuki", "Max", "Emma", "Louis", "Amélie"], "zh": ["季马", "薇拉", "辉", "兰", "佩德罗", "露西亚", "奥利弗", "苏西", "罗德里戈", "桑德拉", "浩", "由纪", "马克斯", "艾玛", "路易", "艾米丽"], "ja": ["ジーマ", "ヴェラ", "フイ", "ラン", "ペドロ", "ルシア", "オリバー", "スージー", "ロドリゴ", "サンドラ", "ホー", "ユキ", "マックス", "エマ", "ルイ", "アメリ"]};
@@ -1245,7 +1271,7 @@ document.addEventListener('pointerup',e=>{const b=PD;PD=null;if(!b||b.disabled)r
 let introIdx=0;
 function introList(){return CHARS}
 function renderIntro(){const L=introList();introIdx=Math.max(0,L.findIndex(h=>h.id===S.char));drawIntro()}
-function drawIntro(){const L=introList(),h=L[introIdx];$('iav').innerHTML=charSVG(h.id,'hello');$('iav').style.setProperty('--ps',.62);$('iname').innerHTML=charName(h.id)+'<small class="icc"><img src="'+BY[h.cc].src+'" alt="">'+cname(h.cc)+'</small>';$('idots').innerHTML=L.map((x,k)=>`<i class="${k===introIdx?'on':''}"></i>`).join('');$('iprev').style.visibility=$('inext').style.visibility='visible'}
+function drawIntro(){const L=introList(),h=L[introIdx];$('iav').innerHTML=charSVG(h.id,'hello');SPIN.show($('iav'),h.id);$('iav').style.setProperty('--ps',.62);$('iname').innerHTML=charName(h.id)+'<small class="icc"><img src="'+BY[h.cc].src+'" alt="">'+cname(h.cc)+'</small>';$('idots').innerHTML=L.map((x,k)=>`<i class="${k===introIdx?'on':''}"></i>`).join('');$('iprev').style.visibility=$('inext').style.visibility='visible'}
 $('iprev').onclick=()=>{const L=introList();introIdx=(introIdx+L.length-1)%L.length;S.char=L[introIdx].id;drawIntro();sfx('tap')};
 $('inext').onclick=()=>{const L=introList();introIdx=(introIdx+1)%L.length;S.char=L[introIdx].id;drawIntro();sfx('tap')};
 {let sx=null,sy=0;const st=document.querySelector('.istage');st.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY});st.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))(dx<0?$('inext'):$('iprev')).onclick()});st.addEventListener('pointercancel',()=>sx=null)}
@@ -1536,7 +1562,7 @@ function renderSet(){
  $('langs').innerHTML=LANGS.map(([c,n])=>`<button class="srow${c===LNG?' on':''}" data-l="${c}" lang="${LOC[c]}"><span class="flg">${FL[c]}</span><span class="sot"><b>${n}</b></span><span class="sv">${c===LNG?'✓':''}</span></button>`).join('');
  $('curFlag').innerHTML=FL[LNG];$('curChar').innerHTML=charPic(S.char);$('curCharN').textContent=charName(S.char);
  $('chars').innerHTML=CHARS.map(c=>`<button class="hc chc${c.id===S.char?' on':''}" data-ch="${c.id}">${charPic(c.id)}<span>${charName(c.id)}<small><img src="${BY[c.cc].src}" alt="">${cname(c.cc)}</small></span></button>`).join('');$('curLang').textContent=LANGS.find(l=>l[0]===LNG)[1];
- $('creds').innerHTML='<p>'+tr('cred_note')+'</p>'+CREDITS.map(c=>`<p class="cred"><b>${esc((BGCAP[c.k]||{})[LNG]||c.k)}</b><br>${esc(c.a)} · <a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.l)}</a> · Wikimedia Commons</p>`).join('');
+ $('creds').innerHTML='<p>'+tr('cred_note')+'</p><p class="cred"><b>3D · '+charName('ru_m')+'</b><br>Model created with <a href="https://www.meshy.ai" target="_blank" rel="noopener">Meshy</a> (rendered, cut out) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>'+CREDITS.map(c=>`<p class="cred"><b>${esc((BGCAP[c.k]||{})[LNG]||c.k)}</b><br>${esc(c.a)} · <a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.l)}</a> · Wikimedia Commons</p>`).join('');
  $('sndv').textContent=$('msndv').textContent=S.mute?tr('off'):tr('on');$('helpb').innerHTML=tr('help_html')}
 $('msnd').onclick=()=>{S.mute=!S.mute;save();renderSet();sndUI();sfx('ok')};
 $('reset').onclick=()=>{$('conf').hidden=false};$('no').onclick=()=>{$('conf').hidden=true};
