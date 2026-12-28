@@ -1048,14 +1048,22 @@ return{has:id=>!!RIG[id]&&!calm.matches&&init(),html:(id,mood)=>{const r=RIG[id]
  test(id,mood,sec,c,o){const s=c._s||(c._s=sim(id,mood));s.mood=mood;for(let i=0;i<sec*60;i++)one(s,1/60,null,0);Object.assign(s.o,o||{});draw(s,load(id),c)},ready:id=>load(id).ready}
 })();
 /* Настоящая 3D-модель героя на первом экране (WebGL2, без библиотек). Крутится пальцем в любую сторону. Модель: Meshy, CC BY 4.0 */
-const SPIN=(()=>{const SET={ru_m:{yaw:0}},calm=matchMedia('(prefers-reduced-motion: reduce)');
+const SPIN=(()=>{const D2=Math.PI/180,E=(x,a,b,r)=>{const f=u=>{u=u<0?0:u>1?1:u;return u*u*u*(u*(u*6-15)+10)};return f((x-a)/r)*(1-f((x-b)/r))};
+/* движения: каждому герою своё. b — до трёх суставов [ось, угол], h — голова [поворот, наклон, кивок], y/s — корпус */
+const SET={
+ru_m:{T:12,P:[[-.13,.575,.02],[0,0,0],[0,0,0]],f(t){const l=E(t,1,5.8,.9),g=E(t,7.4,10.4,.8);
+ return{b:[[-1,.15,.25,(17*l+4*g+1.6*Math.sin(t*1.3))*D2],[0,1,0,0],[0,1,0,0]],h:[l*(.10+.20*Math.sin((t-1)*1.3))-g*.45*Math.sin((t-7.4)*1.8),-.05*l,.10*l-.10*g],s:-.5*l+.3*g,y:0}}},
+ru_f:{T:12,P:[[0,.655,-.02],[0,0,0],[0,0,0]],f(t){const r=E(t,.8,5.6,.9),u=E(t,7,10.6,.8);
+ return{b:[[1,0,0,(-13*r+3*u+1.2*Math.sin(t*1.7))*D2],[0,1,0,0],[0,1,0,0]],h:[-.06*r+r*.20*Math.sin((t-.8)*1.5)+u*.5*Math.sin((t-7)*1.5),.05*r-.07*u,.33*r-.14*u],s:.3*u,y:0}}}},calm=matchMedia('(prefers-reduced-motion: reduce)');
 const VS=`#version 300 es
-precision highp float;layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 u;
-uniform mat4 V;uniform mat3 R;uniform float s;uniform vec4 b;uniform vec2 h;out vec2 t;out vec3 N,W;
+precision highp float;layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 u;layout(location=4)in vec4 w4;uniform vec4 J[3];uniform vec3 P[3];
+uniform mat4 V;uniform mat3 R;uniform float s;uniform vec4 b;uniform vec3 h;out vec2 t;out vec3 N,W;
+vec3 rt(vec3 v,vec3 k,float a){float c=cos(a),s2=sin(a);return v*c+cross(k,v)*s2+k*dot(k,v)*(1.-c);}
 void main(){vec3 q=p*s+vec3(0,.5,0),m=n;t=u;
+ for(int i=2;i>=0;i--){int k=i==2?2:1-i;float g=J[k].w*(k==0?w4.x:k==1?w4.y:w4.z);if(abs(g)>1e-4){vec3 a=J[k].xyz;q=rt(q-P[k],a,g)+P[k];m=rt(m,a,g);}}
  float c=exp(-pow((q.y-.60)/.11,2.));q+=n*c*b.x*.0055;q.y+=smoothstep(.45,.72,q.y)*b.x*.0042; /* дыхание */
  float w=smoothstep(.735,.80,q.y);float a=h.x*w,e=h.y*w;mat2 A=mat2(cos(a),-sin(a),sin(a),cos(a)),E=mat2(cos(e),-sin(e),sin(e),cos(e)); /* голова */
- q.xz=A*q.xz;m.xz=A*m.xz;q.xy=E*(q.xy-vec2(0,.75))+vec2(0,.75);m.xy=E*m.xy;
+ q=rt(q-vec3(0,.76,-.02),vec3(1,0,0),h.z*w)+vec3(0,.76,-.02);m=rt(m,vec3(1,0,0),h.z*w);q.xz=A*q.xz;m.xz=A*m.xz;q.xy=E*(q.xy-vec2(0,.75))+vec2(0,.75);m.xy=E*m.xy;
  q.x+=b.y*q.y*q.y*.012;q.y+=b.z;
  W=R*(q-vec3(0,.5,0));N=R*m;gl_Position=V*vec4(W,1.);}`;
 const FS=`#version 300 es
@@ -1064,6 +1072,7 @@ vec3 lin(vec3 c){return c*c*(.7+.3*c);}
 void main(){vec3 n=normalize(N),v=normalize(vec3(0,0,ez)-W);
  vec3 dx=dFdx(W),dy=dFdy(W);vec2 ux=dFdx(t),uy=dFdy(t);vec3 T=dx*uy.y-dy*ux.y;float f=ux.x*uy.y-uy.x*ux.y;
  if(abs(f)>1e-12){T*=sign(f);T=normalize(T-n*dot(n,T)+1e-9);vec3 B=cross(n,T),k=texture(M,t).xyz*2.-1.;n=normalize(T*k.x*.8+B*k.y*.8+n*max(k.z,.3));}
+ float nv=dot(n,v);if(nv<.04)n=normalize(n+v*(.04-min(nv,0.)*2.-min(nv,.0)*.0));
  vec3 a=lin(texture(C,t).rgb),K=normalize(vec3(-.45,.62,.75)),F=normalize(vec3(.8,.15,.5)),Q=normalize(vec3(.7,.45,-.75));
  float kd=smoothstep(-.35,1.,dot(n,K));vec3 L=mix(vec3(.30,.31,.40),vec3(.56,.60,.72),n.y*.5+.5)+vec3(1.18,1.08,.94)*kd+vec3(.16,.19,.28)*max(dot(n,F),0.);
  vec3 c=a*L;float sp=pow(max(dot(n,normalize(K+v)),0.),38.);c+=vec3(1.,.95,.85)*sp*.13;
@@ -1081,10 +1090,10 @@ function gpu(){if(X)return X;cv=document.createElement('canvas');cv.className='s
  X={g,H:prog(g,VS,FS),D:prog(g,DV,DF)};const v=X.dv=g.createVertexArray();g.bindVertexArray(v);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);g.enableVertexAttribArray(3);g.vertexAttribPointer(3,2,g.FLOAT,false,0,0);
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();X=null;for(const k in L)delete L[k];const b=cv.parentElement;if(b)b.innerHTML=charSVG(b.dataset.h,'')});bind(cv);return X}
 const get=async(u,k)=>{const r=await fetch(u);if(!r.ok)throw 0;return r[k]()};
-async function load(q,id){if(L[id])return L[id];const g=q.g,base='hero/hero_'+id,[j,...I]=await Promise.all([get(base+'.json','json'),...['','_n'].map(async s=>{const b=await get(base+s+'.webp','blob'),i=new Image();i.src=URL.createObjectURL(b);await i.decode();return i})]);
- const bin=Uint8Array.from(atob(j.d),c=>c.charCodeAt(0)),n=j.n,va=g.createVertexArray();g.bindVertexArray(va);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,bin.subarray(0,n*16),g.STATIC_DRAW);
- g.enableVertexAttribArray(0);g.vertexAttribPointer(0,3,g.SHORT,true,8,0);g.enableVertexAttribArray(1);g.vertexAttribPointer(1,3,g.BYTE,true,4,n*8);g.enableVertexAttribArray(2);g.vertexAttribPointer(2,2,g.UNSIGNED_SHORT,true,4,n*12);
- g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,bin.subarray(n*16),g.STATIC_DRAW);g.bindVertexArray(null);
+async function load(q,id){if(L[id])return L[id];const g=q.g,base='hero/hero_'+id,[j,...I]=await Promise.all([get(base+'_2.json','json'),...['','_n'].map(async s=>{const b=await get(base+s+'.webp','blob'),i=new Image();i.src=URL.createObjectURL(b);await i.decode();return i})]);
+ const bin=Uint8Array.from(atob(j.d),c=>c.charCodeAt(0)),n=j.n,va=g.createVertexArray();g.bindVertexArray(va);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,bin.subarray(0,n*20),g.STATIC_DRAW);
+ g.enableVertexAttribArray(0);g.vertexAttribPointer(0,3,g.SHORT,true,8,0);g.enableVertexAttribArray(1);g.vertexAttribPointer(1,3,g.BYTE,true,4,n*8);g.enableVertexAttribArray(2);g.vertexAttribPointer(2,2,g.UNSIGNED_SHORT,true,4,n*12);g.enableVertexAttribArray(4);g.vertexAttribPointer(4,4,g.UNSIGNED_BYTE,true,4,n*16);
+ g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,bin.subarray(n*20),g.STATIC_DRAW);g.bindVertexArray(null);
  const an=g.getExtension('EXT_texture_filter_anisotropic'),T=I.map(i=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,i);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);an&&g.texParameterf(g.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);URL.revokeObjectURL(i.src);return t});
  return L[id]={va,n:j.i,s:j.s,T}}
 /* движение */
@@ -1096,7 +1105,9 @@ function draw(){const g=X.g,m=A.m,w=cv.width,h=cv.height,H=X.H,D=X.D,ez=3.15,fy=
  g.enable(g.DEPTH_TEST);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
  const disc=()=>{g.useProgram(D.p);g.uniformMatrix4fv(D.U.V,false,V);g.uniformMatrix3fv(D.U.R,false,R);g.uniform1f(D.U.al,A.pit<0?Math.max(.0,1+A.pit*3):1);g.bindVertexArray(X.dv);g.depthMask(false);g.drawArrays(g.TRIANGLE_STRIP,0,4);g.depthMask(true)};
  disc();g.useProgram(H.p);g.uniformMatrix4fv(H.U.V,false,V);g.uniformMatrix3fv(H.U.R,false,R);g.uniform1f(H.U.s,m.s);g.uniform1f(H.U.ez,ez);
- const t=A.t,k=calm.matches?0:1,br=Math.sin(t*1.9);g.uniform4f(H.U.b,br*k,(Math.sin(t*.7)*.7+Math.sin(t*1.13)*.3)*k,0,0);g.uniform2f(H.U.h,(Math.sin(t*.53)*.6+Math.sin(t*.91+1)*.4)*.17*k,(Math.sin(t*.61+2)*.6+Math.sin(t*1.07)*.4)*.045*k);
+ const t=A.t,k=calm.matches?0:1,br=Math.sin(t*1.9);const G=SET[A.id],M=G.f(calm.matches?0:t%G.T),nz=q=>{const l=Math.hypot(q[0],q[1],q[2])||1;return[q[0]/l,q[1]/l,q[2]/l,q[3]*k]};
+ g.uniform4f(H.U.b,br*k,(Math.sin(t*.7)*.7+Math.sin(t*1.13)*.3+M.s)*k,0,0);g.uniform3f(H.U.h,((Math.sin(t*.53)*.6+Math.sin(t*.91+1)*.4)*.07+M.h[0])*k,((Math.sin(t*.61+2)*.6+Math.sin(t*1.07)*.4)*.03+M.h[1])*k,(M.h[2]+Math.sin(t*.8)*.012)*k);
+ g.uniform4fv(H.U['J[0]'],M.b.flatMap(nz));g.uniform3fv(H.U['P[0]'],G.P.flat());
  g.uniform1i(H.U.C,0);g.uniform1i(H.U.M,1);m.T.forEach((x,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,x)});g.bindVertexArray(m.va);g.drawElements(g.TRIANGLES,m.n,g.UNSIGNED_SHORT,0)}
 function fit(){const d=Math.min(devicePixelRatio||1,2),h=Math.round(Math.min(cv.clientHeight,cv.clientWidth/.56)*d*A.q),w=Math.round(h*.56);if(h>40&&Math.abs(h-cv.height)>2){cv.width=w;cv.height=h}}
 A.q=1;let last=0,slow=0;
@@ -1115,7 +1126,7 @@ function bind(c){const ids=new Map();
  const up=e=>{const d=A.drag;if(!d||e.pointerId!==d.id)return;if(e.timeStamp-d.t>80)A.v=A.vp=0;A.v=cl(A.v,-9,9);A.vp=cl(A.vp,-4,4);A.drag=null;A.idle=0};
  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)}
 function show(box,id){box.dataset.h=id;if(!SET[id]||location.protocol==='file:')return;let q;try{q=gpu()}catch(e){console.warn('3d',e);return}if(!q)return;
- load(q,id).then(m=>{if(X!==q||!box.isConnected||box.dataset.h!==id)return;A.m=m;A.y0=SET[id].yaw;A.yaw=A.y0;A.pit=HOME;A.v=A.vp=0;A.in=0;A.idle=9;A.drag=null;last=0;box.innerHTML='';box.append(cv);fit();if(!A.run){A.run=1;requestAnimationFrame(frame)}}).catch(e=>console.warn('3d',e))}
+ load(q,id).then(m=>{if(X!==q||!box.isConnected||box.dataset.h!==id)return;A.m=m;A.id=id;A.t=0;A.y0=0;A.yaw=A.y0;A.pit=HOME;A.v=A.vp=0;A.in=0;A.idle=9;A.drag=null;last=0;box.innerHTML='';box.append(cv);fit();if(!A.run){A.run=1;requestAnimationFrame(frame)}}).catch(e=>console.warn('3d',e))}
 return{has:id=>!!SET[id],show,A,snap(o){Object.assign(A,o);A.in=1;fit();draw();return cv.toDataURL()}}})();
 // Герои-путешественники: мальчик и девочка для каждой страны (картинки Дмитрия из Nano Banana)
 const CHARS=[{"id": "ru_m", "cc": "RU", "img": LIVEIMG["ru_m"]}, {"id": "ru_f", "cc": "RU", "img": LIVEIMG["ru_f"]}, {"id": "zh_m", "cc": "CN", "img": LIVEIMG["zh_m"]}, {"id": "zh_f", "cc": "CN", "img": LIVEIMG["zh_f"]}, {"id": "es_m", "cc": "ES", "img": LIVEIMG["es_m"]}, {"id": "es_f", "cc": "ES", "img": LIVEIMG["es_f"]}, {"id": "en_m", "cc": "GB", "img": LIVEIMG["en_m"]}, {"id": "en_f", "cc": "GB", "img": LIVEIMG["en_f"]}, {"id": "pt_m", "cc": "PT", "img": LIVEIMG["pt_m"]}, {"id": "pt_f", "cc": "PT", "img": LIVEIMG["pt_f"]}, {"id": "ja_m", "cc": "JP", "img": LIVEIMG["ja_m"]}, {"id": "ja_f", "cc": "JP", "img": LIVEIMG["ja_f"]}, {"id": "de_m", "cc": "DE", "img": LIVEIMG["de_m"]}, {"id": "de_f", "cc": "DE", "img": LIVEIMG["de_f"]}, {"id": "fr_m", "cc": "FR", "img": LIVEIMG["fr_m"]}, {"id": "fr_f", "cc": "FR", "img": LIVEIMG["fr_f"]}];
@@ -1608,7 +1619,7 @@ function renderSet(){
  $('langs').innerHTML=LANGS.map(([c,n])=>`<button class="srow${c===LNG?' on':''}" data-l="${c}" lang="${LOC[c]}"><span class="flg">${FL[c]}</span><span class="sot"><b>${n}</b></span><span class="sv">${c===LNG?'✓':''}</span></button>`).join('');
  $('curFlag').innerHTML=FL[LNG];$('curChar').innerHTML=charPic(S.char);$('curCharN').textContent=charName(S.char);
  $('chars').innerHTML=CHARS.map(c=>`<button class="hc chc${c.id===S.char?' on':''}" data-ch="${c.id}">${charPic(c.id)}<span>${charName(c.id)}<small><img src="${BY[c.cc].src}" alt="">${cname(c.cc)}</small></span></button>`).join('');$('curLang').textContent=LANGS.find(l=>l[0]===LNG)[1];
- $('creds').innerHTML='<p>'+tr('cred_note')+'</p><p class="cred"><b>3D · '+charName('ru_m')+'</b><br>Model created with <a href="https://www.meshy.ai" target="_blank" rel="noopener">Meshy</a> (rendered, cut out) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>'+CREDITS.map(c=>`<p class="cred"><b>${esc((BGCAP[c.k]||{})[LNG]||c.k)}</b><br>${esc(c.a)} · <a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.l)}</a> · Wikimedia Commons</p>`).join('');
+ $('creds').innerHTML='<p>'+tr('cred_note')+'</p><p class="cred"><b>3D · '+charName('ru_m')+', '+charName('ru_f')+'</b><br>Models created with <a href="https://www.meshy.ai" target="_blank" rel="noopener">Meshy</a> (simplified, animated) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>'+CREDITS.map(c=>`<p class="cred"><b>${esc((BGCAP[c.k]||{})[LNG]||c.k)}</b><br>${esc(c.a)} · <a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.l)}</a> · Wikimedia Commons</p>`).join('');
  $('sndv').textContent=$('msndv').textContent=S.mute?tr('off'):tr('on');$('helpb').innerHTML=tr('help_html')}
 $('msnd').onclick=()=>{S.mute=!S.mute;save();renderSet();sndUI();sfx('ok')};
 $('reset').onclick=()=>{$('conf').hidden=false};$('no').onclick=()=>{$('conf').hidden=true};
