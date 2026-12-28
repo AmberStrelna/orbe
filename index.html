@@ -1001,7 +1001,7 @@ function sim(id,mood){const o=last[id],s=o?{...o,sp:{...o.sp}}:{id,t:R(0,50),sp:
  s.mood=mood;s.mt=0;last[id]=s;return s}
 function spr(s,k,to,w,z,dt){const a=s.sp[k]||(s.sp[k]=[to,0]);a[1]+=((to-a[0])*w*w-2*z*w*a[1])*dt;a[0]+=a[1]*dt;return a[0]}
 let ptr=null,ptrT=-9,tilt=null;
-function step(s,dt,el,now){for(let n=Math.ceil(dt/.017),d=dt/n;n--;)one(s,d,el,now)}
+function step(s,dt,el,now){dt=Math.max(dt,.0005);for(let n=Math.ceil(dt/.017),d=dt/n;n--;)one(s,d,el,now)}
 function one(s,dt,el,now){const r=RIG[s.id],t=s.t+=dt;s.mt+=dt;
  const N=(a,b)=>Math.sin(t*a+b)*.6+Math.sin(t*a*1.73+b*2.1)*.4,hap=s.mood==='happy'||s.mood==='hello'?1-ss(2.2,3.2,s.mt):0,sad=s.mood==='sad'?1:0;
  s.nl-=dt;if(s.nl<0){s.nl=R(1.1,2.8);s.lk=Math.random()<.3?[0,0]:[R(-1,1),R(-.6,.5)]}
@@ -1047,29 +1047,52 @@ new MutationObserver(scan).observe(document.documentElement,{childList:true,subt
 return{has:id=>!!RIG[id]&&!calm.matches&&init(),html:(id,mood)=>{const r=RIG[id];return `<canvas class="chimg${mood&&mood!=='hello'?' '+mood:''}" width="${r.w}" height="${r.h}" data-h="${id}" data-m="${mood||''}"></canvas>`},
  test(id,mood,sec,c,o){const s=c._s||(c._s=sim(id,mood));s.mood=mood;for(let i=0;i<sec*60;i++)one(s,1/60,null,0);Object.assign(s.o,o||{});draw(s,load(id),c)},ready:id=>load(id).ready}
 })();
-/* 3D-герои на первом экране: круг из снимков модели, крутится сам и под пальцем. Модель: Meshy, CC BY 4.0 */
-const SPIN=(()=>{const W=294,H=720,SET={ru_m:{front:56}},C={};
-const im=n=>C[n]||(C[n]=(async()=>{const s='photos/spin_'+n+'.webp';let u=s;if(location.protocol!=='file:'){const r=await fetch(s);if(!r.ok)throw 0;u=URL.createObjectURL(await r.blob())}const i=new Image();i.src=u;await i.decode();return i})().catch(e=>{delete C[n];throw e}));
-const calm=matchMedia('(prefers-reduced-motion: reduce)');
-function start(box,id){const c=document.createElement('canvas');c.className='spin3d';c.width=W*1.36|0;c.height=H*1.06|0;c.setAttribute('role','img');const x=c.getContext('2d'),X=(c.width-W)/2,F=SET[id].front;
- const S={};let a=F,v=0,tilt=0,ty=0,drag=null,idle=9,t0=0,p=0,on=false,intro=0;
- Promise.all([im(id+'_a'),im(id+'_b')]).then(([A,B])=>{if(!box.isConnected||box.dataset.h!==id)return;S.a=A;S.b=B;box.innerHTML='';box.append(c);on=true;requestAnimationFrame(f);for(const k of['l','h'])im(id+'_'+k).then(i=>S[k]=i).catch(()=>{})}).catch(()=>{});
- const put=(img,k,al)=>{x.globalAlpha=al;x.drawImage(img,(k%9)*W,(k/9|0)*H,W,H,X,8,W,H)};
- const mid=(q,al)=>{const k=((Math.round(q)%72)+72)%72;put(k<36?S.a:S.b,k%36,al)},side=(s,q,al)=>put(s,((Math.round(q/2)%36)+36)%36,al);
- function f(n){if(!c.isConnected){on=false;return}requestAnimationFrame(f);if(!c.offsetParent||document.hidden){p=n;return}const dt=Math.min(.05,(n-(p||n))/1000);p=n;t0+=dt;
-  if(!drag){idle+=dt;if(intro<1){intro=Math.min(1,intro+dt/1.5);a=F-72*Math.pow(1-intro,3)}else{const auto=calm.matches?0:idle>1.6?7.5:0;v+=(auto-v)*Math.min(1,dt*(idle>1.6?1.6:2.4));a+=v*dt}if(idle>2.4)ty=0}
-  tilt+=(ty-tilt)*Math.min(1,dt*9);const s=tilt>0?S.h:S.l,m=s?Math.min(1,Math.max(0,(Math.abs(tilt)-.32)/.2)):0;
-  x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,c.width,c.height);
-  if(m<1)mid(a,1);if(m>0){if(m<1){side(s,a,m)}else side(s,a,1)}
-  /* блик: полоса света скользит по герою при повороте */
-  const g=((a*5-F*5)%360+360)%360/360,gx=X-W*.6+W*2.2*g,L=x.createLinearGradient(gx-70,0,gx+70,60);L.addColorStop(0,'rgba(255,240,215,0)');L.addColorStop(.5,'rgba(255,240,215,.20)');L.addColorStop(1,'rgba(255,240,215,0)');x.globalAlpha=1;x.globalCompositeOperation='source-atop';x.fillStyle=L;x.fillRect(0,0,c.width,c.height);
-  /* мягкий контровой свет сверху */
-  const R=x.createRadialGradient(c.width/2,H*.42,H*.2,c.width/2,H*.42,H*.62);R.addColorStop(0,'rgba(150,190,255,0)');R.addColorStop(1,'rgba(150,190,255,.20)');x.fillStyle=R;x.fillRect(0,0,c.width,c.height);
+/* 3D-герои на первом экране: круг из снимков модели, между снимками видеокарта достраивает движение по картам потока, поэтому вращение непрерывное.
+   Листы: _a/_b — главный круг (67 снимков), _l/_h — снизу и сверху (по 36), _f — карты потока. Модель: Meshy, CC BY 4.0 */
+const SPIN=(()=>{const W=294,H=720,SET={ru_m:{n:67,front:4/67,l:10.5/36,h:10.25/36}},C={};
+const im=n=>C[n]||(C[n]=(async()=>{const s='photos/spin_'+n+'.webp?v=2';let u=s.split('?')[0];if(location.protocol!=='file:'){const r=await fetch(s);if(!r.ok)throw 0;u=URL.createObjectURL(await r.blob())}const i=new Image();i.src=u;await i.decode();return i})().catch(e=>{delete C[n];throw e}));
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),fr=x=>x-Math.floor(x);
+const VS=`#version 300 es
+in vec2 p;out vec2 v;void main(){v=vec2(p.x,1.-p.y);gl_Position=vec4(p*2.-1.,0,1);}`;
+const FS=`#version 300 es
+precision highp float;in vec2 v;out vec4 o;uniform sampler2D A,B,F;uniform vec2 a,b,sa,sb;uniform vec3 f;uniform float t,al;
+const vec2 S=vec2(294.,720.);
+vec4 px(sampler2D s,vec2 c,vec2 z,vec2 q){vec2 k=step(vec2(0),q)*step(q,S);q=clamp(q,vec2(.6),S-.6);return texture(s,(c*S+q)/z)*k.x*k.y;}
+float fl(vec2 c){vec2 q=clamp(v*vec2(74.,180.),vec2(.6),vec2(73.4,179.4));return (texture(F,(c*vec2(74.,180.)+q)/vec2(1036.,3600.)).r*255.-127.5)/5.;}
+void main(){vec2 m=vec2(fl(f.xy),fl(f.xy+vec2(0,1))),q=v*S;o=mix(px(A,a,sa,q-m*t),px(B,b,sb,q+m*(1.-t)),t)*al;}`;
+/* один общий WebGL-холст на все показы */
+let G=null;function gpu(){if(G)return G;const cv=document.createElement('canvas');cv.width=W*1.5;cv.height=H*1.5;const g=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false});if(!g||g.getParameter(g.MAX_TEXTURE_SIZE)<4096)return null;
+ const p=g.createProgram();for(const[t,s]of[[g.VERTEX_SHADER,VS],[g.FRAGMENT_SHADER,FS]]){const h=g.createShader(t);g.shaderSource(h,s);g.compileShader(h);g.attachShader(p,h)}g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))return null;g.useProgram(p);
+ g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),g.STATIC_DRAW);const l=g.getAttribLocation(p,'p');g.enableVertexAttribArray(l);g.vertexAttribPointer(l,2,g.FLOAT,false,0,0);
+ const U={};for(const k of['A','B','F','a','b','sa','sb','f','t','al'])U[k]=g.getUniformLocation(p,k);g.uniform1i(U.A,0);g.uniform1i(U.B,1);g.uniform1i(U.F,2);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.viewport(0,0,cv.width,cv.height);
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G=null});return G={cv,g,U,T:{}}}
+/* грузим лист в видеопамять полосами, чтобы не было рывка */
+async function tex(q,n){if(q.T[n])return q.T[n];const i=await im(n),g=q.g,w=i.naturalWidth,h=i.naturalHeight,t=g.createTexture(),st=360,c=document.createElement('canvas');c.width=w;c.height=st;const x=c.getContext('2d');
+ g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,t);g.texStorage2D(g.TEXTURE_2D,1,g.RGBA8,w,h);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);
+ for(let y=0;y<h;y+=st){x.clearRect(0,0,w,st);x.drawImage(i,0,-y);const d=x.getImageData(0,0,w,Math.min(st,h-y));g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texSubImage2D(g.TEXTURE_2D,0,0,y,w,d.height,g.RGBA,g.UNSIGNED_BYTE,d);await new Promise(r=>setTimeout(r,12))}
+ delete C[n];return q.T[n]={t,w,h}}
+function start(box,id){const c=document.createElement('canvas'),K=1.5;c.className='spin3d';c.width=W*1.36*K|0;c.height=H*1.06*K|0;c.setAttribute('role','img');const x=c.getContext('2d'),CW=W*1.36,CH=H*1.06,X=(CW-W)/2,Z=SET[id],F=Z.front,q=gpu();if(!q)return;
+ const S={};let a=F,to=F,v=0,ty=0,ring=0,mix=0,drag=null,idle=9,t0=0,p=0,intro=0;
+ Promise.all(['_a','_b','_f'].map(k=>tex(q,id+k))).then(([A,B,M])=>{if(!box.isConnected||box.dataset.h!==id||G!==q)return;Object.assign(S,{a:A,b:B,f:M});box.innerHTML='';box.append(c);requestAnimationFrame(f);tex(q,id+'_l').then(t=>{S.l=t;return tex(q,id+'_h')}).then(t=>S.h=t).catch(()=>{})}).catch(()=>{});
+ const g=q.g,U=q.U;
+ function put(kind,u,al){const n=kind?36:Z.n,z=fr(kind?u-Z[kind]:u)*n,i=Math.floor(z)%n,j=(i+1)%n,t=z-Math.floor(z),s=k=>kind?S[kind]:k<36?S.a:S.b,cell=k=>{k=kind?k:k%36;return[k%9,k/9|0]},A=s(i),B=s(j),m=(kind==='l'?67:kind==='h'?103:0)+i;
+  [[0,A],[1,B],[2,S.f]].forEach(([k,o])=>{g.activeTexture(g.TEXTURE0+k);g.bindTexture(g.TEXTURE_2D,o.t)});g.uniform2f(U.a,...cell(i));g.uniform2f(U.b,...cell(j));g.uniform2f(U.sa,A.w,A.h);g.uniform2f(U.sb,B.w,B.h);g.uniform3f(U.f,m%14,(m/14|0)*2,0);g.uniform1f(U.t,t);g.uniform1f(U.al,al);g.drawArrays(g.TRIANGLE_STRIP,0,4)}
+ function f(now){if(!c.isConnected||G!==q)return;requestAnimationFrame(f);if(!c.offsetParent||document.hidden){p=now;return}const dt=Math.min(.05,(now-(p||now))/1000);p=now;t0+=dt;
+  if(drag)a+=(to-a)*(1-Math.exp(-dt*26));
+  else{idle+=dt;if(intro<1){intro=Math.min(1,intro+dt/1.8);a=F-Math.pow(1-intro,3)}else{const auto=calm.matches||idle<1.4?0:.095;v+=(auto-v)*(1-Math.exp(-dt*(idle<1.4?2.2:1.4)));a+=v*dt}if(idle>2.4)ty=0;to=a}
+  const want=ty>.36&&S.h?1:ty<-.36&&S.l?-1:0;if(want!==ring&&mix<=0){ring=want||ring}
+  mix+=((want&&want===ring?1:0)-mix>0?1:-1)*dt/.2;mix=Math.max(0,Math.min(1,mix));if(!mix&&!want)ring=0;const m=mix*mix*(3-2*mix),k=ring>0?'h':'l';
+  g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);if(m<1)put('',a,1);if(m>0)put(k,a,m);
+  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,c.width,c.height);x.setTransform(K,0,0,K,0,0);x.drawImage(q.cv,X,8,W,H);
+  /* блик скользит по герою при повороте */
+  const gx=X-W*.6+W*2.2*fr((a-F)*5),L=x.createLinearGradient(gx-70,0,gx+70,60);L.addColorStop(0,'rgba(255,240,215,0)');L.addColorStop(.5,'rgba(255,240,215,.20)');L.addColorStop(1,'rgba(255,240,215,0)');x.globalCompositeOperation='source-atop';x.fillStyle=L;x.fillRect(0,0,CW,CH);
+  const R=x.createRadialGradient(CW/2,H*.42,H*.2,CW/2,H*.42,H*.62);R.addColorStop(0,'rgba(150,190,255,0)');R.addColorStop(1,'rgba(150,190,255,.20)');x.fillStyle=R;x.fillRect(0,0,CW,CH);
   /* подставка */
-  x.globalCompositeOperation='destination-over';const py=H*.955;x.save();x.translate(c.width/2,py);x.scale(1,.2);const P=x.createRadialGradient(0,0,10,0,0,c.width*.49);P.addColorStop(0,'rgba(4,8,24,.75)');P.addColorStop(.42,'rgba(30,50,105,.62)');P.addColorStop(.9,'rgba(120,165,255,.34)');P.addColorStop(.95,'rgba(190,215,255,.75)');P.addColorStop(1,'rgba(190,215,255,0)');x.fillStyle=P;x.beginPath();x.arc(0,0,c.width*.49,0,7);x.fill();x.restore();x.globalCompositeOperation='source-over'}
- c.addEventListener('pointerdown',e=>{e.stopPropagation();intro=1;drag={x:e.clientX,y:e.clientY,a,ty,t:e.timeStamp};v=0;try{c.setPointerCapture(e.pointerId)}catch(_){}});
- c.addEventListener('pointermove',e=>{if(!drag)return;const k=72/(c.clientWidth*1.5),na=drag.a+(e.clientX-drag.x)*k,d=Math.max(1,e.timeStamp-drag.t);v=v*.6+(na-a)/d*1000*.4;drag.t=e.timeStamp;a=na;ty=Math.max(-1,Math.min(1,drag.ty+(e.clientY-drag.y)/(c.clientHeight*.28)))});
- const up=()=>{if(drag){drag=null;idle=0;v=Math.max(-90,Math.min(90,v))}};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)}
+  x.globalCompositeOperation='destination-over';x.save();x.translate(CW/2,H*.955);x.scale(1,.2);const r=CW*.49,P=x.createRadialGradient(0,0,10,0,0,r);P.addColorStop(0,'rgba(4,8,24,.75)');P.addColorStop(.42,'rgba(30,50,105,.62)');P.addColorStop(.9,'rgba(120,165,255,.34)');P.addColorStop(.95,'rgba(190,215,255,.75)');P.addColorStop(1,'rgba(190,215,255,0)');x.fillStyle=P;x.beginPath();x.arc(0,0,r,0,7);x.fill();x.restore();
+  S.dbg=a}
+ c.addEventListener('pointerdown',e=>{e.stopPropagation();intro=1;to=a;drag={x:e.clientX,y:e.clientY,a,ty,t:e.timeStamp,la:a};v=0;try{c.setPointerCapture(e.pointerId)}catch(_){}});
+ c.addEventListener('pointermove',e=>{if(!drag)return;to=drag.a+(e.clientX-drag.x)/(c.clientWidth*1.5);const d=e.timeStamp-drag.t;if(d>=12){v=v*.5+(to-drag.la)/d*1000*.5;drag.t=e.timeStamp;drag.la=to}ty=Math.max(-1,Math.min(1,drag.ty+(e.clientY-drag.y)/(c.clientHeight*.28)))});
+ const up=e=>{if(drag){if(e.timeStamp-drag.t>90)v=0;drag=null;idle=0;v=Math.max(-1.3,Math.min(1.3,v))}};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);c._s=()=>S.dbg}
 return{has:id=>!!SET[id],show(box,id){box.dataset.h=id;if(SET[id])start(box,id)}}})();
 // Герои-путешественники: мальчик и девочка для каждой страны (картинки Дмитрия из Nano Banana)
 const CHARS=[{"id": "ru_m", "cc": "RU", "img": LIVEIMG["ru_m"]}, {"id": "ru_f", "cc": "RU", "img": LIVEIMG["ru_f"]}, {"id": "zh_m", "cc": "CN", "img": LIVEIMG["zh_m"]}, {"id": "zh_f", "cc": "CN", "img": LIVEIMG["zh_f"]}, {"id": "es_m", "cc": "ES", "img": LIVEIMG["es_m"]}, {"id": "es_f", "cc": "ES", "img": LIVEIMG["es_f"]}, {"id": "en_m", "cc": "GB", "img": LIVEIMG["en_m"]}, {"id": "en_f", "cc": "GB", "img": LIVEIMG["en_f"]}, {"id": "pt_m", "cc": "PT", "img": LIVEIMG["pt_m"]}, {"id": "pt_f", "cc": "PT", "img": LIVEIMG["pt_f"]}, {"id": "ja_m", "cc": "JP", "img": LIVEIMG["ja_m"]}, {"id": "ja_f", "cc": "JP", "img": LIVEIMG["ja_f"]}, {"id": "de_m", "cc": "DE", "img": LIVEIMG["de_m"]}, {"id": "de_f", "cc": "DE", "img": LIVEIMG["de_f"]}, {"id": "fr_m", "cc": "FR", "img": LIVEIMG["fr_m"]}, {"id": "fr_f", "cc": "FR", "img": LIVEIMG["fr_f"]}];
