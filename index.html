@@ -1058,6 +1058,9 @@ ru_f:{T:12,P:[[0,.655,-.02],[0,0,0],[0,0,0]],f(t){const r=E(t,.8,5.6,.9),u=E(t,7
 /* Хуэй: сверяется с компасом, потом заглядывает в фотоаппарат */
 zh_m:{T:13,P:[[-.05,.575,.03],[0,0,0],[.135,.62,.01]],f(t){const c=E(t,.7,5.6,.9),k=E(t,7,11.4,.9),w=Math.sin(t*2.6);
  return{b:[[1,0,.12,(-15*k+1*Math.sin(t*1.7))*D2],[0,1,0,0],[-.12,-.35,1,(13*c-3*k+1.6*Math.sin(t*1.4)+1.8*c*w)*D2]],h:[.40*c+.05*c*w-.05*k,-.10*c+.05*k,.10*c+.30*k],s:.5*c-.3*k,y:0}}},
+/* Педро: ищет север, поворачиваясь всем корпусом с компасом */
+es_m:{T:13,P:[[0,0,0],[-.01,.5,-.02],[.115,.56,.01]],f(t){const c=E(t,.6,7.4,.9),k=E(t,8.4,11.8,.8),w=Math.sin((t-.6)*1.15);
+ return{b:[[0,1,0,0],[0,1,0,(15*c*w-6*k*Math.sin((t-8.4)*1.9))*D2],[-1,.1,.75,(15*c+2.5*c*Math.sin(t*3.1)+5*k+1.4*Math.sin(t*1.5))*D2]],h:[.30*c+.06*c*w-.22*k*Math.sin((t-8.4)*1.9),-.06*c+.06*k,.17*c-.12*k],s:.5*c*w-.3*k,y:0}}},
 /* Лань: тычет пальцем в планшет, читает, радостно поднимает глаза */
 zh_f:{T:11,P:[[0,.60,-.01],[0,0,0],[.09,.60,.03]],f(t){const r=E(t,.6,6.2,.8),u=E(t,7,10,.7),p=r*Math.pow(Math.max(0,Math.sin((t-1.2)*3.4)),2);
  return{b:[[1,0,0,(-7*r-3*u+1.1*Math.sin(t*1.6))*D2],[0,1,0,0],[.25,1,0,11*p*D2]],h:[-.30*r-.05*p+u*.32*Math.sin((t-7)*2.1),-.05*r+.09*u,.24*r+.03*p-.13*u],s:-.3*r+.5*u,y:0}}}},calm=matchMedia('(prefers-reduced-motion: reduce)');
@@ -1068,7 +1071,7 @@ vec3 rt(vec3 v,vec3 k,float a){float c=cos(a),s2=sin(a);return v*c+cross(k,v)*s2
 void main(){vec3 q=p*s+vec3(0,.5,0),m=n;t=u;
  for(int i=2;i>=0;i--){int k=i==2?2:1-i;float g=J[k].w*(k==0?w4.x:k==1?w4.y:w4.z);if(abs(g)>1e-4){vec3 a=J[k].xyz;q=rt(q-P[k],a,g)+P[k];m=rt(m,a,g);}}
  float c=exp(-pow((q.y-.60)/.11,2.))*(1.-max(w4.x,max(w4.z,w4.w)));q+=n*c*(b.x*.5+.5)*.0085;q.y+=smoothstep(.45,.72,q.y)*b.x*.0042; /* дыхание */
- float w=smoothstep(.735,.80,q.y)*(1.-w4.w);float a=h.x*w,e=h.y*w;mat2 A=mat2(cos(a),-sin(a),sin(a),cos(a)),E=mat2(cos(e),-sin(e),sin(e),cos(e)); /* голова */
+ float w=smoothstep(.735,.80,q.y+clamp(q.z-.035,0.,.05)*1.1*(1.-max(w4.x,max(w4.z,w4.w))))*(1.-w4.w);float a=h.x*w,e=h.y*w;mat2 A=mat2(cos(a),-sin(a),sin(a),cos(a)),E=mat2(cos(e),-sin(e),sin(e),cos(e)); /* голова */
  q=rt(q-vec3(0,.76,-.02),vec3(1,0,0),h.z*w)+vec3(0,.76,-.02);m=rt(m,vec3(1,0,0),h.z*w);q.xz=A*q.xz;m.xz=A*m.xz;q.xy=E*(q.xy-vec2(0,.75))+vec2(0,.75);m.xy=E*m.xy;
  q.x+=b.y*q.y*q.y*.012;q.y+=b.z;
  W=R*(q-vec3(0,.5,0));N=R*m;gl_Position=V*vec4(W,1.);}`;
@@ -1627,7 +1630,7 @@ function renderSet(){
  $('langs').innerHTML=LANGS.map(([c,n])=>`<button class="srow${c===LNG?' on':''}" data-l="${c}" lang="${LOC[c]}"><span class="flg">${FL[c]}</span><span class="sot"><b>${n}</b></span><span class="sv">${c===LNG?'✓':''}</span></button>`).join('');
  $('curFlag').innerHTML=FL[LNG];$('curChar').innerHTML=charPic(S.char);$('curCharN').textContent=charName(S.char);
  $('chars').innerHTML=CHARS.map(c=>`<button class="hc chc${c.id===S.char?' on':''}" data-ch="${c.id}">${charPic(c.id)}<span>${charName(c.id)}<small><img src="${BY[c.cc].src}" alt="">${cname(c.cc)}</small></span></button>`).join('');$('curLang').textContent=LANGS.find(l=>l[0]===LNG)[1];
- $('creds').innerHTML='<p>'+tr('cred_note')+'</p><p class="cred"><b>3D · '+charName('ru_m')+', '+charName('ru_f')+', '+charName('zh_m')+', '+charName('zh_f')+'</b><br>Models created with <a href="https://www.meshy.ai" target="_blank" rel="noopener">Meshy</a> (simplified, animated) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>'+CREDITS.map(c=>`<p class="cred"><b>${esc((BGCAP[c.k]||{})[LNG]||c.k)}</b><br>${esc(c.a)} · <a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.l)}</a> · Wikimedia Commons</p>`).join('');
+ $('creds').innerHTML='<p>'+tr('cred_note')+'</p><p class="cred"><b>3D · '+charName('ru_m')+', '+charName('ru_f')+', '+charName('zh_m')+', '+charName('zh_f')+', '+charName('es_m')+'</b><br>Models created with <a href="https://www.meshy.ai" target="_blank" rel="noopener">Meshy</a> (simplified, animated) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>'+CREDITS.map(c=>`<p class="cred"><b>${esc((BGCAP[c.k]||{})[LNG]||c.k)}</b><br>${esc(c.a)} · <a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.l)}</a> · Wikimedia Commons</p>`).join('');
  $('sndv').textContent=$('msndv').textContent=S.mute?tr('off'):tr('on');$('helpb').innerHTML=tr('help_html')}
 $('msnd').onclick=()=>{S.mute=!S.mute;save();renderSet();sndUI();sfx('ok')};
 $('reset').onclick=()=>{$('conf').hidden=false};$('no').onclick=()=>{$('conf').hidden=true};
